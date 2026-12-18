@@ -23,7 +23,7 @@
 
 <main class="doc">
   <h1>Privacy policy</h1>
-  <p class="small">Last updated: November 22, 2026</p>
+  <p class="small">Last updated: December 18, 2026</p>
 
   <p>SysWidget is a desktop widget that shows your computer's own measurements. It doesn't collect personal data, has no accounts, no ads, no analytics and no telemetry. Everything it measures stays on your computer.</p>
 
@@ -34,6 +34,7 @@
     <li>The measurements themselves (CPU, GPU, FPS, memory, network, disks, battery). SysWidget reads them from Windows and shows them; it doesn't store or send them anywhere.</li>
     <li>"Now playing" reads the song title, artist and cover from Windows' media controls only to show them in the widget.</li>
     <li>"Show in games through RivaTuner" passes text to RivaTuner Statistics Server on the same computer, through Windows shared memory.</li>
+    <li>Installed plugins and their options, in <code>%LOCALAPPDATA%\SysWidget\plugins</code> (or next to SysWidget.exe for a portable copy).</li>
   </ul>
 
   <h2>Connections SysWidget makes</h2>
@@ -42,9 +43,11 @@
     <li><b>Update checks</b> (Settings → General → Check for updates, on by default): about every 6 hours SysWidget asks GitHub for the latest release of this project (<code>api.github.com</code>) and for the current translation file of your language (<code>raw.githubusercontent.com</code>). The requests contain only what any web request does (your IP address, which GitHub sees) and SysWidget's version number. Turn the setting off and SysWidget makes no update or translation requests.</li>
     <li><b>Installing an update</b>: only when you click <i>Update now</i>, SysWidget downloads the release zip from <code>github.com</code>.</li>
     <li><b>Ping</b> (off by default): while the Ping section is shown, SysWidget sends a standard network ping about once a second to the server you choose: Cloudflare (1.1.1.1), Google (8.8.8.8), your router, or an address you enter. A ping carries no personal data.</li>
+    <li><b>Plugins</b>: only when you open Settings → Plugins, SysWidget downloads the list of plugins from <code>raw.githubusercontent.com</code>, and only when you install or update one, the plugin's zip from the address in that list. Nothing is downloaded otherwise.</li>
     <li><b>Links</b>: the project and donation links in the menu open in your web browser only when you click them.</li>
   </ul>
   <p>Requests to GitHub are covered by <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>, and pings by the policy of the server you choose. SysWidget's developer doesn't receive any of this data.</p>
+  <p>Plugins are separate programs, most of them by other authors, and run only if you install and turn them on. What a plugin does with data, and which connections it makes, is up to the plugin: see its description and its homepage.</p>
 
   <h2>This website</h2>
   <p>This site is hosted on GitHub Pages and loads nothing from other sites: no cookies, trackers, analytics or external fonts. GitHub may keep standard server logs of visits, as described in its privacy statement.</p>

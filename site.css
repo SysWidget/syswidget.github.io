@@ -89,6 +89,7 @@ h1 em { font-style: normal; color: var(--accent); }
 section { padding: 56px 0; border-top: 1px solid var(--line); }
 h2 { font: 650 30px/1.2 var(--display); margin: 0 0 10px; letter-spacing: -0.01em; }
 .sub { color: var(--dim); margin: 0 0 30px; max-width: 46em; }
+.more { margin: 22px 0 0; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 20px 18px; }
 .card h3 { margin: 0 0 6px; font-size: 17px; display: flex; align-items: center; gap: 10px; }
