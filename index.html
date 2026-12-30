@@ -106,7 +106,7 @@
 <section>
   <div class="wrap">
     <h2>Fits your setup</h2>
-    <p class="sub">Full panel, one-line strip, or a slim column on the side of the screen.</p>
+    <p class="sub">Full panel, one-line strip, a slim column on the side of the screen, or right in the taskbar.</p>
     <div class="setup">
     <figure class="column-demo">
       <div class="island-stage tall" data-demo="column" data-sections="cpu gpu:0 ram net ping media"></div>
@@ -121,9 +121,59 @@
       <div class="card"><h3>One-click updates</h3><p>When a new version is out, one click downloads it, checks it and installs it. Your settings stay.</p></div>
       <div class="card"><h3>Looks like Windows</h3><p>Dark, light or your Windows accent color, adjustable size and opacity, snaps and docks to screen edges.</p></div>
       <div class="card"><h3>Stays out of the way</h3><p>Click-through or hide under the cursor (hold Ctrl to use it), keyboard shortcuts, and it stops drawing while covered.</p></div>
+      <div class="card"><h3>Liquid motion</h3><p>It moves, resizes and pops like a liquid, at your monitor's refresh rate. Prefer calm? Pick Basic or None.</p></div>
       <div class="card"><h3>20 languages</h3><p>Follows your Windows display language. Translations are plain text files anyone can improve on GitHub.</p></div>
     </div>
     </div>
+  </div>
+</section>
+
+<section id="taskbar">
+  <div class="wrap">
+    <h2>Right in your taskbar</h2>
+    <p class="sub">Taskbar mode puts the stats in the taskbar's free space, next to the tray, in the taskbar's own color. Point at a stat and its card opens just above it. Choose it in the right-click menu: the third icon in the top row.</p>
+    <figure class="tb-demo">
+      <div class="island-stage bar" data-demo="taskbar" data-sections="cpu gpu:0 ram net ping media">
+        <img src="taskbar.png" alt="SysWidget's stats in the Windows taskbar, next to the tray">
+      </div>
+      <div class="themes" role="group" aria-label="Taskbar color">
+        <button type="button" data-bar-pick="dark" aria-pressed="true">Dark</button>
+        <button type="button" data-bar-pick="light" aria-pressed="false">Light</button>
+        <button type="button" data-bar-pick="red" aria-pressed="false">Red accent</button>
+      </div>
+      <figcaption class="demo-note">Try it: point at a stat, or tap it. The numbers are made up, and the buttons and tray are stand-ins.</figcaption>
+    </figure>
+    <div class="grid">
+      <div class="card"><h3>Looks like part of Windows</h3><p>No panel and no outline: a flat strip that takes the color of your taskbar, dark, light or accent.</p></div>
+      <div class="card"><h3>Keeps clear of your buttons</h3><p>It reads where the taskbar buttons are and sits in the free space beside them. If there is no room, it hides instead of covering one.</p></div>
+      <div class="card"><h3>Back to the panel in one click</h3><p>Turn it off from the same menu icon and the widget returns to where it was. It can go on your main monitor or on the others.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="motion">
+  <div class="wrap">
+    <h2>It moves like a liquid</h2>
+    <p class="sub">Send the widget to another place and it pulls into a drop, slips across the screen and settles like jelly. Animations run at your monitor's refresh rate, and nothing runs while the widget is at rest. Choose <b>All</b>, <b>Basic</b> or <b>None</b> in Settings; Windows' own <i>Animation effects</i> switch is respected too.</p>
+    <figure class="liquid-demo">
+      <div class="island-stage liquid" data-demo="liquid">
+        <img src="widget.png" alt="SysWidget moving across the screen">
+      </div>
+      <div class="controls">
+        <div class="themes" role="group" aria-label="Animations">
+          <button type="button" data-liquid-level="2" aria-pressed="true">All</button>
+          <button type="button" data-liquid-level="1" aria-pressed="false">Basic</button>
+          <button type="button" data-liquid-level="0" aria-pressed="false">None</button>
+        </div>
+        <div class="themes" role="group" aria-label="Move to">
+          <button type="button" data-liquid-pick="tl" aria-pressed="false">Top left</button>
+          <button type="button" data-liquid-pick="tr" aria-pressed="false">Top right</button>
+          <button type="button" data-liquid-pick="bl" aria-pressed="false">Bottom left</button>
+          <button type="button" data-liquid-pick="br" aria-pressed="false">Bottom right</button>
+        </div>
+      </div>
+      <figcaption class="demo-note">Try it: click anywhere on the stage, or pick a corner. It's the app's own motion, replayed here with its screenshot.</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -142,7 +192,7 @@
 
 <section>
   <div class="wrap gallery">
-    <figure><img src="menu.png" alt="SysWidget's right-click menu"><figcaption>A short right-click menu for the everyday things.</figcaption></figure>
+    <figure><img src="menu.png" alt="SysWidget's right-click menu"><figcaption>A short right-click menu: pin, lock and taskbar mode, a tiny screen to pick where it sits, and icons for settings, help, support and exit.</figcaption></figure>
     <figure><img src="settings.png" alt="SysWidget settings, Plugins tab: an installed plugin with its options, and one to install"><figcaption>Settings: sections, mini mode, appearance, general options, alerts and plugins. Changes apply as you make them.</figcaption></figure>
   </div>
 </section>

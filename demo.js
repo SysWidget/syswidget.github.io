@@ -643,9 +643,9 @@
   var SPRING = 30, FADE = 130;
   function IslandDemo(host) {
     var self = this;
-    this.host = host; this.vertical = host.getAttribute('data-demo') === 'column';
+    this.host = host; this.vertical = host.getAttribute('data-demo') === 'column'; this.tb = host.getAttribute('data-demo') === 'taskbar';
     this.allIds = (host.getAttribute('data-sections') || 'cpu gpu:0 fps ram net ping media').split(' ');
-    this.theme = makeTheme(0);
+    this.theme = makeTheme(0); if (this.tb) this.setBar('dark');
     this.canvas = document.createElement('canvas'); this.canvas.className = 'sw-canvas sw-island';
     this.canvas.setAttribute('role', 'img');
     this.canvas.setAttribute('aria-label', 'SysWidget mini mode, a live demo with sample numbers: point at a stat to open its card');
@@ -681,7 +681,7 @@
       if (this.vertical) { p.W = 100; p.miniCol(ids); W = Math.ceil(Math.max(46 * s, p.colW + 16 * s)); p.W = W; H = Math.ceil(p.miniCol(ids)); }
       else { H = Math.ceil(p.pad * 1.2 + 17 * s); p.H = H; W = Math.ceil(p.miniRow(ids) + p.pad * 0.9); }
       // the column needs room beside it for a card and must fit the height; the row must fit the width
-      var wideOk = this.vertical ? W + Math.round(300 * s) + 24 <= sw : W <= sw - 16, highOk = !this.vertical || H <= sh;
+      var wideOk = this.vertical ? W + Math.round(300 * s) + 24 <= sw : W <= sw - (this.tb ? 340 : 16), highOk = !this.vertical || H <= sh;
       if (wideOk && highOk) break;
       if (!wideOk && s > 0.84) { s -= 0.05; continue; }
       if (wideOk === false && this.vertical) break; // a narrow phone: the card may overhang, that's fine
@@ -691,7 +691,8 @@
     }
     this.s = s; this.ids = ids; this.cw = Math.round(300 * s);
     this.home = this.vertical ? { x: sw - W, y: Math.round((sh - H) / 2), w: W, h: H } : { x: Math.round((sw - W) / 2), y: 0, w: W, h: H };
-    this.dir = this.vertical ? 3 : 0; // the row is docked to the top (cards open down), the column to the right (they open left)
+    if (this.tb) { var barH = Math.round(46 * s); this.barH = barH; this.stripH = H; this.home = { x: sw - Math.round(150 * s) - W, y: sh - barH, w: W, h: barH }; } // the flat strip, beside the tray
+    this.dir = this.tb ? 1 : this.vertical ? 3 : 0; // the row is docked to the top (cards open down), the column to the right (they open left)
     hiDpiCanvas(this.canvas, sw, sh);
     if (this.open) this.closeNow();
   };
@@ -841,8 +842,54 @@
     this.cursor();
   };
 
+
+  // ---- taskbar mode: the same strip, flat, in a taskbar's free space beside the tray; its card floats above in the bar's colour
+  var BARS = { dark: rgb(32, 32, 32), light: rgb(243, 243, 243), red: rgb(86, 10, 16) };
+  I.setBar = function (k) {
+    var c = BARS[k] || BARS.dark, th = makeTheme(lum(c) > 0.3 ? 2 : 0);
+    th.bg = c; this.theme = th; this.barKey = k;
+    if (this.canvas) { if (this.open) this.closeNow(); this.render(); }
+  };
+  I.renderTb = function () {
+    var g = this.canvas.getContext('2d'), dpr = window.devicePixelRatio || 1, th = this.theme, s = this.s, home = this.home, sw = this.sw, sh = this.sh, self = this;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, sw, sh);
+    var top = home.y, bar = home.h, p = new Painter(g, th, s), i;
+    g.fillStyle = css(th.bg); g.fillRect(0, top, sw, bar);
+    g.fillStyle = th.inkA(26); g.fillRect(0, top, sw, 1);
+    // stand-in buttons on the left and the tray on the right (a taskbar needs them to look like one)
+    var bs = Math.round(22 * s), by = top + (bar - bs) / 2;
+    for (i = 0; i < 5; i++) { p.fill(roundPath(10 * s + i * 40 * s, by, bs, bs, 5 * s), th.inkA(i === 0 ? 150 : 52)); }
+    var tx = sw - Math.round(128 * s);
+    for (i = 0; i < 3; i++) p.fill(roundPath(tx + i * 24 * s, by + 3 * s, 14 * s, 14 * s, 7 * s), th.inkA(70));
+    p.txt('14:32', new Font(400, Math.max(8, Math.round(11 * s))), th.inkA(200), sw - 46 * s, top + bar / 2 - 8 * s);
+    // the strip
+    var seg = this.id ? this.rects[this.id] : null, off = (bar - this.stripH) / 2;
+    if (seg && this.open && this.curH > 0.5) {
+      var hr = { x: home.x + seg.x - 2 * s, y: top + 5 * s, w: seg.w - 3 * s, h: bar - 10 * s };
+      p.fill(roundPath(hr.x, hr.y, hr.w, hr.h, 8 * s), th.inkA(th.light ? 16 : 22));
+    }
+    p.W = home.w; p.H = this.stripH;
+    g.save(); g.translate(home.x, top + off); p.miniRow(this.ids); g.restore();
+    this.rects = p.rects;
+    for (var id in this.rects) { this.rects[id].y = -off; this.rects[id].h = bar; }
+    // the card
+    var cc = this.cardCanon(this.a, this.curH);
+    if (!(this.open && this.curH > 0.5 && this.content)) return;
+    var gap = 5 * s, rc = { x: home.x + cc.x, y: top - gap - cc.h, w: cc.w, h: cc.h }, rad = Math.min(14 * s, rc.h / 2, rc.w / 2), pth = roundPath(rc.x, rc.y, rc.w, rc.h, rad);
+    g.save(); g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 22; g.shadowOffsetY = 6; p.fill(pth, css(th.bg)); g.restore();
+    g.save(); pth.trace(g); g.clip();
+    var alpha = this.fresh || this.targetH === 0 ? Math.min(1, this.curH / Math.max(1, this.depth())) : 1, k = this.fade();
+    var place = function (c) { return [home.x + self.a - c.w / 2, rc.y + rc.h - c.h]; };
+    var at = place(this.content); this.cAt = [Math.round(at[0]), Math.round(at[1])];
+    if (this.prev) { var pa = place(this.prev); g.globalAlpha = alpha * (1 - k); g.drawImage(this.prev.c, Math.round(pa[0]), Math.round(pa[1]), this.prev.w, this.prev.h); }
+    g.globalAlpha = alpha * k; g.drawImage(this.content.c, this.cAt[0], this.cAt[1], this.content.w, this.content.h);
+    g.globalAlpha = 1; g.restore();
+    g.strokeStyle = th.inkA(34); g.lineWidth = 1; pth.trace(g); g.stroke();
+  };
+
   // ---- drawing: the strip stays; the card hangs from the open stat, joined by two small inward curves
   I.render = function () {
+    if (this.tb) return this.renderTb();
     var g = this.canvas.getContext('2d'), dpr = window.devicePixelRatio || 1, th = this.theme, s = this.s, self = this;
     var home = this.home, strip = home, sw = this.sw, sh = this.sh;
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, sw, sh);
@@ -909,6 +956,151 @@
     });
   };
 
+
+  // ------------------------------------------------------------------ the liquid move (Animations: All), a port of the app's own maths
+  function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function smooth(a, b, x) { x = clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); }
+  function smoother(x) { x = clamp01(x); return x * x * x * (x * (x * 6 - 15) + 10); }
+  function smootherSpeed(x) { x = clamp01(x); return 30 * x * x * (x - 1) * (x - 1); }
+  function easeInOut(x) { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+  function springTo(q, decay, freq) { q = clamp01(q); return q >= 1 ? 1 : 1 - Math.exp(-decay * q) * Math.cos(freq * q); }
+  function rrPath(g, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+    g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  function LiquidDemo(host) {
+    var self = this;
+    this.host = host; this.level = 2; this.pos = null; this.anim = null; this.visible = true; this.ready = false; this.raf = 0;
+    var src = host.querySelector('img');
+    this.canvas = document.createElement('canvas'); this.canvas.className = 'sw-canvas sw-island';
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'A demo of the widget moving between places on the screen: click anywhere to send it there');
+    this.canvas.style.cursor = 'pointer';
+    host.appendChild(this.canvas);
+    this.img = new Image();
+    this.img.onload = function () { self.ready = true; self.layout(); self.draw(null); };
+    this.img.src = src ? src.getAttribute('src') : 'widget.png';
+    this.canvas.addEventListener('pointerdown', function (e) { var r = self.canvas.getBoundingClientRect(); self.go(e.clientX - r.left, e.clientY - r.top); });
+    var group = host.parentNode;
+    Array.prototype.forEach.call(group.querySelectorAll('[data-liquid-pick]'), function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-liquid-pick'), m = 16 + self.pw / 2, mv = 16 + self.ph / 2;
+        self.go(k.charAt(1) === 'l' ? m : self.sw - m, k.charAt(0) === 't' ? mv : self.sh - mv);
+      });
+    });
+    var lv = group.querySelectorAll('[data-liquid-level]');
+    Array.prototype.forEach.call(lv, function (b) {
+      b.addEventListener('click', function () {
+        Array.prototype.forEach.call(lv, function (c) { c.setAttribute('aria-pressed', c === b ? 'true' : 'false'); });
+        self.level = +b.getAttribute('data-liquid-level');
+      });
+    });
+    var rw = 0;
+    window.addEventListener('resize', function () { if (self.host.clientWidth !== rw) { rw = self.host.clientWidth; self.layout(); self.draw(null); } });
+    this.layout();
+  }
+  var Q = LiquidDemo.prototype;
+  Q.layout = function () {
+    var sw = this.host.clientWidth, sh = this.host.clientHeight;
+    this.sw = sw; this.sh = sh;
+    this.ph = Math.min(300, sh - 32); this.pw = Math.round(this.ph * 313 / 555);
+    var mx = 16 + this.pw / 2, my = 16 + this.ph / 2;
+    if (!this.pos) this.pos = [mx, my];
+    this.pos = [clamp(this.pos[0], mx, sw - mx), clamp(this.pos[1], my, sh - my)];
+    this.anim = null;
+    hiDpiCanvas(this.canvas, sw, sh);
+  };
+  Q.refresh = function () {};
+  Q.go = function (x, y) {
+    if (!this.ready) return;
+    var mx = 16 + this.pw / 2, my = 16 + this.ph / 2, bx = clamp(x, mx, this.sw - mx), by = clamp(y, my, this.sh - my);
+    var ax = this.pos[0], ay = this.pos[1], dist = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+    if (this.anim) { var cur = this.cur || this.pos; ax = cur[0]; ay = cur[1]; dist = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)); }
+    if (dist < 2) return;
+    if (reduceMotion || this.level === 0) { this.pos = [bx, by]; this.anim = null; this.draw(null); return; }
+    var all = this.level === 2;
+    this.anim = { a: [ax, ay], b: [bx, by], dist: dist, all: all, dur: all ? 520 + Math.min(360, dist * 0.38) : 200 + Math.min(240, dist * 0.12), t0: performance.now() };
+    if (!this.raf) { var self = this; this.raf = requestAnimationFrame(function step(now) { self.raf = 0; if (self.step(now)) self.raf = requestAnimationFrame(step); }); }
+  };
+  Q.step = function (now) {
+    var a = this.anim; if (!a) return false;
+    var x = Math.min(1, (now - a.t0) / a.dur);
+    this.draw(x);
+    if (x >= 1) { this.pos = a.b.slice(); this.anim = null; this.cur = null; this.draw(null); return false; }
+    return true;
+  };
+  // One frame of the app's morph (MorphFrame): pull into a ball, travel stretched with a droplet behind it, land like jelly.
+  Q.draw = function (x) {
+    var g = this.canvas.getContext('2d'), dpr = window.devicePixelRatio || 1, img = this.img, pw = this.pw, ph = this.ph, sc = pw / 313;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, this.sw, this.sh);
+    if (!this.ready) return;
+    var radP = 11 * sc * 1.25, mD = Math.min(Math.min(pw, ph) * 0.95, Math.max(22 * sc, Math.min(Math.min(pw, ph) * 0.7, 64 * sc * 1.25)));
+    function pic(ox, oy, w, h, rr, al) {
+      if (al <= 0.003) return;
+      g.save(); g.globalAlpha = Math.min(1, al); g.beginPath(); rrPath(g, ox - w / 2, oy - h / 2, w, h, rr); g.clip();
+      g.drawImage(img, ox - w / 2, oy - h / 2, w, h); g.restore();
+    }
+    if (x === null) { // at rest
+      var ox = Math.round(this.pos[0]), oy = Math.round(this.pos[1]);
+      g.save(); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 36; g.shadowOffsetY = 16; g.beginPath(); rrPath(g, ox - pw / 2, oy - ph / 2, pw, ph, radP); g.fillStyle = '#121316'; g.fill(); g.restore();
+      pic(ox, oy, pw, ph, radP, 1);
+      return;
+    }
+    var a = this.anim, A = a.a, B = a.b, cx, cy, w = pw, h = ph, rr = radP, ang = 0, aOld = 0, aNew = 0, ball = 0, ellipse = false, tail = false, tx = 0, ty = 0, tr = 0;
+    if (!a.all) { // Basic: a soft glide
+      var e = smoother(x); cx = lerp(A[0], B[0], e); cy = lerp(A[1], B[1], e); aOld = 1; aNew = smooth(0.12, 0.65, x);
+      this.cur = [cx, cy];
+      var ob = Math.round(cx), oc = Math.round(cy);
+      g.save(); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 36; g.shadowOffsetY = 16; g.beginPath(); rrPath(g, ob - pw / 2, oc - ph / 2, pw, ph, radP); g.fillStyle = '#121316'; g.fill(); g.restore();
+      pic(ob, oc, pw, ph, radP, 1);
+      return;
+    }
+    var f1 = 0.22, f2 = 0.74;
+    if (x < f1) {
+      var p0 = x / f1, e0 = easeInOut(p0);
+      cx = A[0]; cy = A[1]; w = lerp(pw, mD, e0); h = lerp(ph, mD, e0); rr = lerp(radP, mD / 2, e0); ball = e0; aOld = 1 - smooth(0, 0.6, p0);
+    } else if (x < f2) {
+      var p = (x - f1) / (f2 - f1), e1 = smoother(p);
+      cx = lerp(A[0], B[0], e1); cy = lerp(A[1], B[1], e1);
+      var v = smootherSpeed(p) * a.dist / ((f2 - f1) * a.dur), k = 0.7 * (1 - Math.exp(-v / 1.4)), sx = 1 + k, sy = 1 / Math.pow(sx, 0.8), wob = 0.05 * Math.sin(p * 38) * Math.sin(p * Math.PI);
+      w = mD * sx * (1 + wob); h = mD * sy * (1 - wob); rr = Math.min(w, h) / 2; ellipse = true; ball = 1;
+      ang = Math.atan2(B[1] - A[1], B[0] - A[0]);
+      var et = smoother(Math.max(0, p - 0.17));
+      tx = lerp(A[0], B[0], et); ty = lerp(A[1], B[1], et); tr = mD * 0.5 * 0.72 * Math.min(1, k / 0.45); tail = tr > 1.5;
+    } else {
+      var q = (x - f2) / (1 - f2), gw = springTo(q, 6.5, 10.5), gh = springTo(q, 6.5, 13);
+      cx = B[0]; cy = B[1]; w = mD + (pw - mD) * gw; h = mD + (ph - mD) * gh; rr = lerp(mD / 2, radP, Math.min(1, q * 1.5)); ball = 1 - Math.min(1, q * 1.6); aNew = smooth(0.3, 0.85, q);
+    }
+    this.cur = [cx, cy];
+    var pics = Math.max(aOld, aNew), blobA = clamp01(1 - pics);
+    if (blobA > 0.004) {
+      var bg = mix(rgb(18, 19, 22), COL.cpu, 0.38 * ball);
+      g.beginPath();
+      if (ellipse) { g.moveTo(cx + w / 2, cy); g.ellipse(cx, cy, w / 2, h / 2, ang, 0, Math.PI * 2); } else rrPath(g, cx - w / 2, cy - h / 2, w, h, rr);
+      if (tail) {
+        var r1 = h / 2, r2 = tr, dx = tx - cx, dy = ty - cy, d = Math.sqrt(dx * dx + dy * dy);
+        g.moveTo(tx + r2, ty); g.arc(tx, ty, r2, 0, Math.PI * 2);
+        if (d > Math.abs(r1 - r2) + 0.5) {
+          var th = Math.atan2(dy, dx), al = Math.acos((r1 - r2) / d), hull = [
+            [cx + r1 * Math.cos(th + al), cy + r1 * Math.sin(th + al)], [tx + r2 * Math.cos(th + al), ty + r2 * Math.sin(th + al)],
+            [tx + r2 * Math.cos(th - al), ty + r2 * Math.sin(th - al)], [cx + r1 * Math.cos(th - al), cy + r1 * Math.sin(th - al)]], area = 0;
+          for (var i = 0; i < 4; i++) { var pa = hull[i], pb = hull[(i + 1) % 4]; area += pa[0] * pb[1] - pb[0] * pa[1]; }
+          if (area < 0) hull.reverse();
+          g.moveTo(hull[0][0], hull[0][1]); for (i = 1; i < 4; i++) g.lineTo(hull[i][0], hull[i][1]); g.closePath();
+        }
+      }
+      if (ball > 0.15) { g.save(); g.translate(0, 2.5); g.fillStyle = 'rgba(0,0,0,' + (0.18 * ball * blobA) + ')'; g.fill(); g.restore(); }
+      g.fillStyle = css(bg, 255 * blobA); g.fill();
+      if (ball > 0.3) {
+        g.save(); g.translate(cx, cy); g.rotate(ang); g.beginPath();
+        g.ellipse(-w * 0.30 + w * 0.22, -h * 0.36 + h * 0.1, w * 0.22, h * 0.1, 0, 0, Math.PI * 2);
+        g.fillStyle = 'rgba(255,255,255,' + (0.157 * ball * blobA) + ')'; g.fill(); g.restore();
+      }
+    }
+    pic(cx, cy, w, h, rr, aOld); pic(cx, cy, w, h, rr, aNew);
+  };
+
   // ------------------------------------------------------------------ start
   var demos = [];
   function refreshAll() { demos.forEach(function (d) { d.refresh(); }); }
@@ -916,10 +1108,11 @@
     var nodes = document.querySelectorAll('[data-demo]');
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i], kind = n.getAttribute('data-demo'), d;
-      try { d = kind === 'full' ? new FullDemo(n.querySelector('.sw-stage')) : new IslandDemo(n); }
+      try { d = kind === 'full' ? new FullDemo(n.querySelector('.sw-stage')) : kind === 'liquid' ? new LiquidDemo(n) : new IslandDemo(n); }
       catch (e) { if (window.console) console.error(e); continue; } // the picture stays
       n.classList.add('live'); demos.push(d);
       if (kind === 'full') hookThemes(n, d);
+      if (kind === 'taskbar') hookBars(n, d);
       if ('IntersectionObserver' in window) (function (d, n) {
         new IntersectionObserver(function (es) { d.visible = es[0].isIntersecting; }).observe(n);
       })(d, n);
@@ -928,6 +1121,15 @@
       if (document.hidden || !demos.some(function (d) { return d.visible !== false; })) return;
       tick(); refreshAll();
     }, 1000);
+  }
+  function hookBars(n, d) {
+    var chips = n.parentNode.querySelectorAll('[data-bar-pick]');
+    Array.prototype.forEach.call(chips, function (chip) {
+      chip.addEventListener('click', function () {
+        Array.prototype.forEach.call(chips, function (c) { c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
+        d.setBar(chip.getAttribute('data-bar-pick'));
+      });
+    });
   }
   function hookThemes(n, d) {
     var chips = n.querySelectorAll('[data-theme-pick]');

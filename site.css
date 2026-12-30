@@ -81,6 +81,15 @@ h1 em { font-style: normal; color: var(--accent); }
 .island-stage.live > img { display: none; }
 .island-stage .sw-canvas { position: absolute; left: 0; top: 0; }
 .island-stage.tall { height: 560px; }
+.island-stage.bar { height: 360px; }
+.island-stage.bar > img { top: auto; bottom: 0; left: 0; transform: none; width: 100%; max-width: none; }
+.island-stage.liquid { height: 380px; }
+.island-stage.liquid > img { top: 20px; height: 340px; width: auto; border-radius: 12px; }
+.tb-demo, .liquid-demo { margin: 0 0 26px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.tb-demo .island-stage, .liquid-demo .island-stage { width: 100%; }
+.island-stage:not(.live) ~ .themes, .island-stage:not(.live) ~ .controls { display: none; }
+.controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.liquid-demo .island-stage .sw-canvas { touch-action: manipulation; }
 .setup { display: grid; grid-template-columns: minmax(0, 480px) 1fr; gap: 22px; align-items: start; }
 .setup .grid { grid-template-columns: 1fr 1fr; }
 .column-demo { margin: 0; }
